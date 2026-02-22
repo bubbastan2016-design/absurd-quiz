@@ -1,0 +1,930 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Absurd Quiz - 110 Questions of Chaos</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+        }
+        
+        #game-container {
+            width: 900px;
+            height: 700px;
+            background: #16213e;
+            border: 6px solid #e94560;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(233, 69, 96, 0.5);
+        }
+        
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .screen.active {
+            display: flex;
+        }
+        
+        h1 {
+            font-size: 36px;
+            color: #e94560;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 4px 4px 0 #0f3460;
+            animation: glitch 2s infinite;
+        }
+        
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+        
+        .btn {
+            background: #e94560;
+            border: 4px solid #fff;
+            color: #fff;
+            padding: 20px 40px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+        
+        .btn:hover {
+            transform: scale(1.1) rotate(-2deg);
+            background: #ff6b6b;
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.8);
+        }
+        
+        #game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        #question-box {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            background: #0f3460;
+            border: 4px solid #e94560;
+            padding: 25px;
+            color: #fff;
+            font-size: 16px;
+            line-height: 1.8;
+            text-align: center;
+            pointer-events: auto;
+            min-height: 120px;
+        }
+        
+        #answers-container {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            pointer-events: auto;
+        }
+        
+        .answer-btn {
+            background: #16213e;
+            border: 4px solid #e94560;
+            color: #fff;
+            padding: 25px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .answer-btn:hover {
+            background: #e94560;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 0 #0f3460;
+        }
+        
+        .answer-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 0 0;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            color: #fff;
+            font-size: 14px;
+            pointer-events: auto;
+        }
+        
+        .hud-item {
+            background: #0f3460;
+            padding: 10px 20px;
+            border: 3px solid #e94560;
+        }
+        
+        #skip-btn {
+            background: #ffd700;
+            color: #000;
+            border-color: #fff;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        
+        #skip-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        #game-over, #victory {
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 100;
+        }
+        
+        #game-over h1 {
+            color: #ff0000;
+            font-size: 48px;
+        }
+        
+        #victory h1 {
+            color: #ffd700;
+            font-size: 48px;
+            animation: rainbow 2s infinite;
+        }
+        
+        @keyframes rainbow {
+            0% { color: #ff0000; }
+            20% { color: #ff7f00; }
+            40% { color: #ffff00; }
+            60% { color: #00ff00; }
+            80% { color: #0000ff; }
+            100% { color: #8b00ff; }
+        }
+        
+        .hidden-object {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .hidden-object:hover {
+            transform: scale(1.2);
+        }
+        
+        .moving-btn {
+            animation: moveAround 3s infinite linear;
+        }
+        
+        @keyframes moveAround {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(50px, -30px); }
+            50% { transform: translate(-30px, 50px); }
+            75% { transform: translate(-50px, -20px); }
+            100% { transform: translate(0, 0); }
+        }
+        
+        .invisible {
+            opacity: 0;
+        }
+        
+        .tiny {
+            font-size: 4px !important;
+        }
+        
+        .upside-down {
+            transform: rotate(180deg);
+        }
+        
+        .mirror {
+            transform: scaleX(-1);
+        }
+        
+        input[type="text"] {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            padding: 15px;
+            width: 80%;
+            text-align: center;
+            border: 4px solid #e94560;
+            background: #fff;
+            color: #000;
+            margin: 10px;
+        }
+        
+        .timer-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 10px;
+            background: #e94560;
+            transition: width 0.1s linear;
+        }
+        
+        .shake {
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .flash {
+            animation: flash 0.2s infinite;
+        }
+        
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        .rotate {
+            animation: rotate 2s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .fade-text {
+            animation: fade 3s infinite;
+        }
+        
+        @keyframes fade {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        #canvas-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Menu Screen -->
+        <div id="menu" class="screen active">
+            <h1>THE ABSURD QUIZ</h1>
+            <p style="color: #fff; text-align: center; line-height: 2; margin-bottom: 30px; font-size: 12px;">
+                110 Questions of Pure Chaos<br>
+                3 Lives • Find Skips • Expect Nothing<br>
+                Warning: Your sanity may leave
+            </p>
+            <button class="btn" onclick="startGame()">BEGIN SUFFERING</button>
+            <button class="btn" onclick="showInstructions()">HOW TO PLAY</button>
+        </div>
+        
+        <!-- Instructions -->
+        <div id="instructions" class="screen">
+            <h1>RULES</h1>
+            <div style="color: #fff; font-size: 11px; line-height: 2; text-align: left; max-width: 700px;">
+                <p>• Click the correct answer (if there is one)</p>
+                <p>• Some questions have bombs - answer fast!</p>
+                <p>• Some answers are invisible, moving, or hidden</p>
+                <p>• Think outside the box, then think outside that</p>
+                <p>• Your mouse is not always your friend</p>
+                <p>• Read carefully. No, more carefully than that.</p>
+                <p>• If it seems easy, you're doing it wrong</p>
+            </div>
+            <button class="btn" onclick="backToMenu()">BACK</button>
+        </div>
+        
+        <!-- Game Screen -->
+        <div id="game" class="screen">
+            <div id="timer-bar" class="timer-bar" style="width: 100%; display: none;"></div>
+            <div id="hud">
+                <div class="hud-item">Q: <span id="q-num">1</span>/110</div>
+                <div class="hud-item" id="lives">❤️❤️❤️</div>
+                <button class="hud-item" id="skip-btn" onclick="useSkip()" disabled>SKIPS: 0</button>
+            </div>
+            <div id="question-box"></div>
+            <div id="answers-container"></div>
+        </div>
+        
+        <!-- Game Over -->
+        <div id="game-over" class="screen">
+            <h1>GAME OVER</h1>
+            <p style="color: #fff; margin: 20px; font-size: 14px;">You survived <span id="final-q">0</span> questions</p>
+            <button class="btn" onclick="restart()">TRY AGAIN</button>
+            <button class="btn" onclick="backToMenu()">MAIN MENU</button>
+        </div>
+        
+        <!-- Victory -->
+        <div id="victory" class="screen">
+            <h1>YOU DID IT!</h1>
+            <p style="color: #fff; margin: 20px; font-size: 14px; text-align: center;">
+                You conquered all 110 questions!<br>
+                Your sanity: Questionable<br>
+                Your patience: Legendary
+            </p>
+            <button class="btn" onclick="restart()">PLAY AGAIN</button>
+            <button class="btn" onclick="backToMenu()">MAIN MENU</button>
+        </div>
+    </div>
+
+
+    <script>
+        let currentQ = 1;
+        let lives = 3;
+        let skips = 0;
+        let timer = null;
+        let timeLeft = 0;
+        let gameActive = false;
+        let mouseX = 0, mouseY = 0;
+        
+        // Track mouse for certain questions
+        document.addEventListener('mousemove', (e) => {
+            const rect = document.getElementById('game-container').getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+        
+        const questions = [
+            // 1
+            { q: "How many letters in 'the alphabet'?", a: ["11", "26", "8", "Trick question"], correct: 0, type: "normal" },
+            // 2
+            { q: "What is 2 + 2?", a: ["4", "Fish", "22", "5"], correct: 1, type: "normal" },
+            // 3
+            { q: "Click the smallest circle", a: ["O", "o", "•", "."], correct: 3, type: "normal" },
+            // 4
+            { q: "What color is the sky?", a: ["Blue", "Gray", "What's a sky?", "Depends"], correct: 2, type: "normal" },
+            // 5
+            { q: "Press the button that says 'Don't Press'", a: ["Press", "Don't Press", "Maybe", "Never"], correct: 1, type: "normal" },
+            // 6
+            { q: "Type 'password'", a: ["password", "123456", "admin", "Password"], correct: 0, type: "input" },
+            // 7
+            { q: "Quick! Click the moving answer!", a: ["Catch me!", "I'm here!", "Over here!", "Static"], correct: 0, type: "moving" },
+            // 8
+            { q: "What is the opposite of down?", a: ["Up", "Not down", "↑", "Above"], correct: 2, type: "normal" },
+            // 9
+            { q: "How many sides does a circle have?", a: ["0", "1", "2", "Infinite"], correct: 2, type: "normal" },
+            // 10
+            { q: "Click the invisible answer", a: ["", "", "", ""], correct: 1, type: "invisible" },
+            // 11
+            { q: "What comes once in a minute, twice in a moment, but never in a thousand years?", a: ["Time", "The letter M", "Eternity", "Nothing"], correct: 1, type: "normal" },
+            // 12
+            { q: "Don't click anything for 3 seconds", a: ["OK", "Sure", "Wait...", "I clicked!"], correct: 0, type: "wait", waitTime: 3000 },
+            // 13
+            { q: "What is 5 + 5 + 5 + 5?", a: ["20", "25", "5555", "15"], correct: 0, type: "bomb", time: 5 },
+            // 14
+            { q: "Which is heavier: 1kg of feathers or 1kg of bricks?", a: ["Feathers", "Bricks", "Same", "Trick question"], correct: 3, type: "normal" },
+            // 15
+            { q: "Click the answer that is not an answer", a: ["Answer", "Not this", "This one", "None"], correct: 3, type: "normal" },
+            // 16
+            { q: "What has keys but no locks?", a: ["A piano", "A map", "A keyboard", "All of the above"], correct: 3, type: "normal" },
+            // 17
+            { q: "Read this carefully: Click the third answer from the bottom", a: ["First", "Second", "Third", "Fourth"], correct: 1, type: "normal" },
+            // 18
+            { q: "What is the answer to this question?", a: ["This", "That", "The other", "What"], correct: 0, type: "normal" },
+            // 19
+            { q: "Type the number of this question backwards", a: ["91", "81", "19", "Question what?"], correct: 0, type: "input" },
+            // 20
+            { q: "Click the square", a: ["●", "■", "▲", "★"], correct: 1, type: "normal" },
+            // 21
+            { q: "You found a Skip! Click to collect", a: ["Take it!", "Leave it", "What?", "Skip"], correct: 0, type: "skip", reward: 1 },
+            // 22
+            { q: "What gets wetter the more it dries?", a: ["Water", "A towel", "The sun", "Nothing"], correct: 1, type: "normal" },
+            // 23
+            { q: "Click anywhere EXCEPT the answers", a: ["Click me!", "No me!", "Here!", "Over here!"], correct: -1, type: "click-outside" },
+            // 24
+            { q: "How many months have 28 days?", a: ["1", "2", "12", "All of them"], correct: 3, type: "normal" },
+            // 25
+            { q: "What is the capital of France?", a: ["Paris", "F", "France", "Eiffel"], correct: 1, type: "normal" },
+            // 26
+            { q: "Click the button 5 times quickly", a: ["Click me!", "Count: 0", "Fast!", "Speed"], correct: 1, type: "click-multiple", clicks: 5 },
+            // 27
+            { q: "What has a head and a tail but no body?", a: ["A coin", "A snake", "A ghost", "A story"], correct: 0, type: "normal" },
+            // 28
+            { q: "The answer is not 'B'", a: ["A", "B", "C", "D"], correct: 1, type: "reverse" },
+            // 29
+            { q: "Type 'exactly this text'", a: ["exactly this text", "Exactly this text", "EXACTLY THIS TEXT", "exactly"], correct: 0, type: "input" },
+            // 30
+            { q: "What is half of 2 + 2?", a: ["2", "3", "4", "1"], correct: 1, type: "normal" },
+            // 31
+            { q: "Click the answer that appears twice", a: ["Once", "Twice", "Once", "Thrice"], correct: 1, type: "normal" },
+            // 32
+            { q: "I am an odd number. Take away a letter and I become even. What number am I?", a: ["1", "7", "5", "9"], correct: 1, type: "normal" },
+            // 33
+            { q: "What word is spelled incorrectly in every dictionary?", a: ["Incorrectly", "Dictionary", "Every", "Word"], correct: 0, type: "normal" },
+            // 34
+            { q: "Move your mouse to the edge of the screen!", a: ["OK", "Done", "Why?", "No"], correct: 0, type: "mouse-edge" },
+            // 35
+            { q: "Click the red button", a: ["🔴 Red", "🔵 Blue", "🟢 Green", "🟡 Yellow"], correct: 0, type: "normal" },
+            // 36
+            { q: "What can you catch but not throw?", a: ["A ball", "A cold", "A fish", "A frisbee"], correct: 1, type: "normal" },
+            // 37
+            { q: "The answer is the question number minus 30", a: ["5", "6", "7", "8"], correct: 2, type: "normal" },
+            // 38
+            { q: "Type the color of the text, not what it says", a: ["Red", "Blue", "Green", "Yellow"], correct: 0, type: "input" },
+            // 39
+            { q: "What has cities but no houses?", a: ["A map", "A country", "A dream", "A book"], correct: 0, type: "normal" },
+            // 40
+            { q: "Click the correct spelling: Absurd", a: ["Absurd", "Absord", "Absurd", "Absird"], correct: 0, type: "normal" },
+            // 41
+            { q: "What is always coming but never arrives?", a: ["Tomorrow", "Yesterday", "Today", "The bus"], correct: 0, type: "normal" },
+            // 42
+            { q: "Answer life, universe, everything", a: ["42", "Love", "42.0", "Forty-two"], correct: 0, type: "normal" },
+            // 43
+            { q: "Click the answer that rhymes with 'door'", a: ["Floor", "More", "Four", "All of them"], correct: 3, type: "normal" },
+            // 44
+            { q: "What has hands but cannot clap?", a: ["A clock", "A person", "A monkey", "A statue"], correct: 0, type: "normal" },
+            // 45
+            { q: "Type 'yes' backwards", a: ["sey", "sye", "esy", "yse"], correct: 0, type: "input" },
+            // 46
+            { q: "What is full of holes but still holds water?", a: ["A sponge", "A net", "A bucket", "A colander"], correct: 0, type: "normal" },
+            // 47
+            { q: "Click the 47th letter of this sentence", a: ["e", "t", "s", "n"], correct: 1, type: "normal" },
+            // 48
+            { q: "What goes up but never comes down?", a: ["Age", "Balloon", "Rocket", "Stairs"], correct: 0, type: "normal" },
+            // 49
+            { q: "The answer is hidden in: App_le", a: ["p", "l", "e", "None"], correct: 0, type: "normal" },
+            // 50
+            { q: "Halfway there! What is 50/2?", a: ["25", "50", "Half", "0"], correct: 0, type: "normal" },
+            // 51
+            { q: "Click the circle with the square inside", a: ["◯", "◉", "◎", "●"], correct: 1, type: "normal" },
+            // 52
+            { q: "What has a neck but no head?", a: ["A bottle", "A shirt", "A guitar", "A person"], correct: 0, type: "normal" },
+            // 53
+            { q: "Type the 5th letter of the alphabet", a: ["E", "e", "5", "ee"], correct: 0, type: "input" },
+            // 54
+            { q: "What belongs to you but others use it more?", a: ["Your name", "Your time", "Your money", "Your house"], correct: 0, type: "normal" },
+            // 55
+            { q: "Click the answer that is a palindrome", a: ["Racecar", "Car", "Race", "Racer"], correct: 0, type: "normal" },
+            // 56
+            { q: "What has to be broken before you can use it?", a: ["An egg", "A promise", "A habit", "A record"], correct: 0, type: "normal" },
+            // 57
+            { q: "The answer is the sum of digits in 57", a: ["12", "5+7", "57", "6"], correct: 0, type: "normal" },
+            // 58
+            { q: "What kind of band never plays music?", a: ["A rubber band", "A hair band", "A wristband", "All of them"], correct: 3, type: "normal" },
+            // 59
+            { q: "Click the invisible text (hint: it's 'HERE')", a: ["", "", "", ""], correct: 0, type: "invisible-text" },
+            // 60
+            { q: "What has one eye but cannot see?", a: ["A needle", "A storm", "A potato", "A cyclops"], correct: 0, type: "normal" },
+            // 61
+            { q: "Type 'sixty-one' as a number", a: ["61", "60-1", "sixty-one", "16"], correct: 0, type: "input" },
+            // 62
+            { q: "What is the only question you cannot answer 'yes' to?", a: ["Are you asleep?", "Are you dead?", "Are you lying?", "This one"], correct: 1, type: "normal" },
+            // 63
+            { q: "Click the answer that contains 'answer'", a: ["This", "Answer", "That", "None"], correct: 1, type: "normal" },
+            // 64
+            { q: "What building has the most stories?", a: ["Library", "Skyscraper", "Bookstore", "Museum"], correct: 0, type: "normal" },
+            // 65
+            { q: "The answer is the 8th prime number", a: ["17", "19", "23", "29"], correct: 1, type: "normal" },
+            // 66
+            { q: "What can travel around the world while staying in a corner?", a: ["A stamp", "A thought", "Light", "A shadow"], correct: 0, type: "normal" },
+            // 67
+            { q: "Click the odd number", a: ["2", "4", "6", "7"], correct: 3, type: "normal" },
+            // 68
+            { q: "What has teeth but cannot bite?", a: ["A comb", "A saw", "A gear", "A zipper"], correct: 0, type: "normal" },
+            // 69
+            { q: "Nice. What is 69 - 69?", a: ["0", "Nice", "69", "1"], correct: 1, type: "normal" },
+            // 70
+            { q: "Type 'seventy' without the 's'", a: ["eventy", "seventy", "70", "even"], correct: 0, type: "input" },
+            // 71
+            { q: "What is harder to catch the faster you run?", a: ["Your breath", "Time", "A cold", "Your shadow"], correct: 0, type: "normal" },
+            // 72
+            { q: "Click the answer that is not a color", a: ["Red", "Blue", "Tuesday", "Green"], correct: 2, type: "normal" },
+            // 73
+            { q: "What can fill a room but takes up no space?", a: ["Light", "Air", "Sound", "Silence"], correct: 0, type: "normal" },
+            // 74
+            { q: "The answer is 7 x 7 + 25", a: ["74", "49", "64", "99"], correct: 0, type: "normal" },
+            // 75
+            { q: "What has words but never speaks?", a: ["A book", "A poem", "A sign", "All of them"], correct: 3, type: "normal" },
+            // 76
+            { q: "Click the 4th letter of 'QUESTION'", a: ["S", "T", "E", "Q"], correct: 1, type: "normal" },
+            // 77
+            { q: "What runs but never walks?", a: ["A river", "A runner", "Time", "A nose"], correct: 0, type: "normal" },
+            // 78
+            { q: "Type 'mirror' backwards", a: ["rorrim", "miror", "mirror", "mrorri"], correct: 0, type: "input" },
+            // 79
+            { q: "What has a bottom at the top?", a: ["Your legs", "A mountain", "A bottle", "A shoe"], correct: 0, type: "normal" },
+            // 80
+            { q: "Click the answer with 4 letters", a: ["Hi", "Hello", "Hey", "Hola"], correct: 2, type: "normal" },
+            // 81
+            { q: "What is black when you buy it, red when you use it, and gray when you throw it away?", a: ["Charcoal", "A match", "Coal", "A tire"], correct: 0, type: "normal" },
+            // 82
+            { q: "The answer is the square root of 6724", a: ["82", "81", "83", "80"], correct: 0, type: "normal" },
+            // 83
+            { q: "What can you break even if you never pick it up or touch it?", a: ["A promise", "Silence", "A record", "A habit"], correct: 0, type: "normal" },
+            // 84
+            { q: "Click the Roman numeral for 84", a: ["LXXXIV", "LXXIV", "XXXIV", "LXXXV"], correct: 0, type: "normal" },
+            // 85
+            { q: "I have branches but no fruit, trunk, or leaves. What am I?", a: ["A bank", "A tree", "A library", "A family"], correct: 0, type: "normal" },
+            // 86
+            { q: "Type 'eighty-six' backwards", a: ["xis-yhtie", "sixty-eight", "68", "xis yhtie"], correct: 0, type: "input" },
+            // 87
+            { q: "What is always in front of you but can't be seen?", a: ["The future", "Air", "Your nose", "Tomorrow"], correct: 0, type: "normal" },
+            // 88
+            { q: "Click the answer that is 8 sideways", a: ["∞", "8", "00", "S"], correct: 0, type: "normal" },
+            // 89
+            { q: "What goes through cities and fields but never moves?", a: ["A road", "A river", "Power lines", "A shadow"], correct: 0, type: "normal" },
+            // 90
+            { q: "The answer is 9 x 10", a: ["90", "89", "91", "900"], correct: 0, type: "normal" },
+            // 91
+            { q: "What has a thumb and four fingers but is not a hand?", a: ["A glove", "A mitten", "A foot", "A puppet"], correct: 0, type: "normal" },
+            // 92
+            { q: "Click the binary for 92", a: ["1011100", "1011011", "1011101", "1011000"], correct: 0, type: "normal" },
+            // 93
+            { q: "What can you hold in your left hand but not in your right?", a: ["Your right elbow", "Your left hand", "Nothing", "Air"], correct: 0, type: "normal" },
+            // 94
+            { q: "Type 'ninety-four' without the hyphen", a: ["ninetyfour", "94", "ninety four", "nintyfour"], correct: 0, type: "input" },
+            // 95
+            { q: "What has a face and two hands but no arms or legs?", a: ["A clock", "A watch", "A card", "A coin"], correct: 0, type: "normal" },
+            // 96
+            { q: "The answer is 96 divided by 4, then minus 4", a: ["20", "24", "28", "22"], correct: 0, type: "normal" },
+            // 97
+            { q: "What word becomes shorter when you add two letters to it?", a: ["Short", "Small", "Little", "Tiny"], correct: 0, type: "normal" },
+            // 98
+            { q: "Click the chemical symbol for 98 (Californium)", a: ["Cf", "Ca", "Cl", "Cu"], correct: 0, type: "normal" },
+            // 99
+            { q: "I am taken from a mine and shut up in a wooden case. What am I?", a: ["Pencil lead", "Coal", "Gold", "A diamond"], correct: 0, type: "normal" },
+            // 100
+            { q: "CENTURY MARK! What is 100 in hexadecimal?", a: ["64", "100", "FF", "50"], correct: 0, type: "normal" },
+            // 101
+            { q: "What has a spine but no bones?", a: ["A book", "A cactus", "A hedgehog", "A porcupine"], correct: 0, type: "normal" },
+            // 102
+            { q: "Click the answer that is 102 in Roman numerals", a: ["CII", "CI", "CX", "IC"], correct: 0, type: "normal" },
+            // 103
+            { q: "What can you make that no one can see?", a: ["Noise", "A promise", "A difference", "All of them"], correct: 3, type: "normal" },
+            // 104
+            { q: "The answer is 104 - 4!", a: ["100", "96", "98", "99"], correct: 0, type: "normal" },
+            // 105
+            { q: "What has ears but cannot hear?", a: ["Corn", "A jar", "A pot", "All of them"], correct: 3, type: "normal" },
+            // 106
+            { q: "Type 'one hundred six' as digits", a: ["106", "1006", "160", "116"], correct: 0, type: "input" },
+            // 107
+            { q: "What is the end of everything?", a: ["Death", "G", "The letter G", "Nothing"], correct: 1, type: "normal" },
+            // 108
+            { q: "Click the sacred number in many cultures", a: ["7", "8", "108", "100"], correct: 2, type: "normal" },
+            // 109
+            { q: "What is so fragile that saying its name breaks it?", a: ["Silence", "Glass", "A secret", "Trust"], correct: 0, type: "normal" },
+            // 110
+            { q: "FINAL QUESTION: Are you ready for this to end?", a: ["Yes", "No", "Maybe", "I already won"], correct: 0, type: "victory" }
+        ];
+        
+        function startGame() {
+            document.getElementById('menu').classList.remove('active');
+            document.getElementById('game').classList.add('active');
+            gameActive = true;
+            loadQuestion();
+        }
+        
+        function showInstructions() {
+            document.getElementById('menu').classList.remove('active');
+            document.getElementById('instructions').classList.add('active');
+        }
+        
+        function backToMenu() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('menu').classList.add('active');
+        }
+        
+        function loadQuestion() {
+            if (currentQ > 110) {
+                showVictory();
+                return;
+            }
+            
+            const q = questions[currentQ - 1];
+            const qBox = document.getElementById('question-box');
+            const aContainer = document.getElementById('answers-container');
+            
+            // Update HUD
+            document.getElementById('q-num').textContent = currentQ;
+            document.getElementById('lives').textContent = '❤️'.repeat(lives);
+            document.getElementById('skip-btn').textContent = `SKIPS: ${skips}`;
+            document.getElementById('skip-btn').disabled = skips === 0;
+            
+            // Clear previous
+            qBox.innerHTML = '';
+            aContainer.innerHTML = '';
+            clearInterval(timer);
+            document.getElementById('timer-bar').style.display = 'none';
+            
+            // Display question with effects
+            let qText = q.q;
+            if (q.type === 'bomb') {
+                document.getElementById('timer-bar').style.display = 'block';
+                startBomb(q.time || 10);
+            }
+            
+            qBox.innerHTML = `<div class="${q.type === 'flash' ? 'flash' : ''}">${qText}</div>`;
+            
+            // Special visual elements
+            if (q.type === 'moving') {
+                qBox.innerHTML += '<div style="font-size: 12px; margin-top: 10px; color: #ffd700;">It moves!</div>';
+            }
+            
+            // Generate answers based on type
+            if (q.type === 'input') {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.placeholder = 'Type here...';
+                input.id = 'text-answer';
+                aContainer.appendChild(input);
+                
+                const submit = document.createElement('button');
+                submit.className = 'btn';
+                submit.textContent = 'SUBMIT';
+                submit.onclick = () => checkInput(input.value, q);
+                aContainer.appendChild(submit);
+                
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') checkInput(input.value, q);
+                });
+                input.focus();
+                
+            } else if (q.type === 'wait') {
+                let waited = false;
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.textContent = 'Waiting...';
+                btn.disabled = true;
+                aContainer.appendChild(btn);
+                
+                setTimeout(() => {
+                    waited = true;
+                    btn.textContent = 'CLICK NOW!';
+                    btn.disabled = false;
+                    btn.onclick = () => correct();
+                }, q.waitTime);
+                
+                // Wrong answers that appear during wait
+                q.a.forEach((ans, idx) => {
+                    if (idx > 0) {
+                        const wrongBtn = document.createElement('button');
+                        wrongBtn.className = 'answer-btn';
+                        wrongBtn.textContent = ans;
+                        wrongBtn.onclick = () => {
+                            if (!waited) wrong();
+                        };
+                        aContainer.appendChild(wrongBtn);
+                    }
+                });
+                
+            } else if (q.type === 'click-outside') {
+                q.a.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn';
+                    btn.textContent = ans;
+                    btn.onclick = () => wrong();
+                    aContainer.appendChild(btn);
+                });
+                
+                // Click outside handler
+                setTimeout(() => {
+                    document.getElementById('game-container').addEventListener('click', handleOutsideClick);
+                }, 100);
+                
+            } else if (q.type === 'mouse-edge') {
+                const msg = document.createElement('div');
+                msg.style.color = '#fff';
+                msg.style.textAlign = 'center';
+                msg.textContent = 'Move mouse to any edge of this box!';
+                aContainer.appendChild(msg);
+                
+                document.getElementById('game-container').addEventListener('mouseleave', handleMouseLeave);
+                
+            } else if (q.type === 'click-multiple') {
+                let count = 0;
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.textContent = `${q.a[1]} (${count}/${q.clicks})`;
+                btn.onclick = () => {
+                    count++;
+                    btn.textContent = `${q.a[1]} (${count}/${q.clicks})`;
+                    if (count >= q.clicks) correct();
+                };
+                aContainer.appendChild(btn);
+                
+                // Add distractors
+                q.a.forEach((ans, idx) => {
+                    if (idx !== 1) {
+                        const wrongBtn = document.createElement('button');
+                        wrongBtn.className = 'answer-btn';
+                        wrongBtn.textContent = ans;
+                        wrongBtn.onclick = () => wrong();
+                        aContainer.appendChild(wrongBtn);
+                    }
+                });
+                
+            } else if (q.type === 'invisible') {
+                q.a.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn';
+                    btn.style.opacity = '0';
+                    btn.textContent = ans || 'Invisible';
+                    btn.onmouseover = () => btn.style.opacity = '1';
+                    btn.onmouseout = () => btn.style.opacity = '0';
+                    btn.onclick = () => idx === q.correct ? correct() : wrong();
+                    aContainer.appendChild(btn);
+                });
+                
+            } else if (q.type === 'invisible-text') {
+                q.a.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn';
+                    btn.innerHTML = `<span style="opacity: 0;">${ans || 'HERE'}</span>`;
+                    btn.onmouseover = () => btn.querySelector('span').style.opacity = '1';
+                    btn.onclick = () => idx === q.correct ? correct() : wrong();
+                    aContainer.appendChild(btn);
+                });
+                
+            } else if (q.type === 'moving') {
+                q.a.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn' + (idx === 0 ? ' moving-btn' : '');
+                    btn.textContent = ans;
+                    btn.onclick = () => idx === q.correct ? correct() : wrong();
+                    aContainer.appendChild(btn);
+                });
+                
+            } else if (q.type === 'reverse') {
+                // Reverse psychology - clicking the "wrong" answer is right
+                q.a.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn';
+                    btn.textContent = ans;
+                    btn.onclick = () => idx === q.correct ? wrong() : correct();
+                    aContainer.appendChild(btn);
+                });
+                
+            } else {
+                // Normal answers
+                q.a.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn';
+                    btn.textContent = ans;
+                    
+                    if (q.type === 'safe' || q.correct === -1) {
+                        btn.onclick = () => correct();
+                    } else {
+                        btn.onclick = () => idx === q.correct ? correct() : wrong();
+                    }
+                    
+                    aContainer.appendChild(btn);
+                });
+            }
+        }
+        
+        function handleOutsideClick(e) {
+            const answers = document.getElementById('answers-container');
+            if (!answers.contains(e.target)) {
+                document.getElementById('game-container').removeEventListener('click', handleOutsideClick);
+                correct();
+            }
+        }
+        
+        function handleMouseLeave() {
+            document.getElementById('game-container').removeEventListener('mouseleave', handleMouseLeave);
+            correct();
+        }
+        
+        function checkInput(value, q) {
+            if (value.trim().toLowerCase() === q.a[q.correct].toLowerCase()) {
+                correct();
+            } else {
+                wrong();
+            }
+        }
+        
+        function startBomb(seconds) {
+            timeLeft = seconds;
+            const bar = document.getElementById('timer-bar');
+            
+            timer = setInterval(() => {
+                timeLeft -= 0.1;
+                bar.style.width = (timeLeft / seconds * 100) + '%';
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    wrong();
+                }
+            }, 100);
+        }
+        
+        function correct() {
+            clearInterval(timer);
+            document.getElementById('game-container').removeEventListener('click', handleOutsideClick);
+            document.getElementById('game-container').removeEventListener('mouseleave', handleMouseLeave);
+            
+            const q = questions[currentQ - 1];
+            if (q.reward) {
+                skips += q.reward;
+            }
+            
+            currentQ++;
+            
+            if (currentQ > 110) {
+                showVictory();
+            } else {
+                loadQuestion();
+            }
+        }
+        
+        function wrong() {
+            clearInterval(timer);
+            document.getElementById('game-container').removeEventListener('click', handleOutsideClick);
+            document.getElementById('game-container').removeEventListener('mouseleave', handleMouseLeave);
+            
+            lives--;
+            document.getElementById('lives').textContent = '❤️'.repeat(lives);
+            
+            // Shake effect
+            document.getElementById('game-container').classList.add('shake');
+            setTimeout(() => document.getElementById('game-container').classList.remove('shake'), 500);
+            
+            if (lives <= 0) {
+                showGameOver();
+            }
+        }
+        
+        function useSkip() {
+            if (skips > 0) {
+                skips--;
+                currentQ++;
+                loadQuestion();
+            }
+        }
+        
+        function showGameOver() {
+            gameActive = false;
+            document.getElementById('game').classList.remove('active');
+            document.getElementById('game-over').classList.add('active');
+            document.getElementById('final-q').textContent = currentQ - 1;
+        }
+        
+        function showVictory() {
+            gameActive = false;
+            document.getElementById('game').classList.remove('active');
+            document.getElementById('victory').classList.add('active');
+        }
+        
+        function restart() {
+            currentQ = 1;
+            lives = 3;
+            skips = 0;
+            gameActive = false;
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('menu').classList.add('active');
+        }
+    </script>
+</body>
+</html>
